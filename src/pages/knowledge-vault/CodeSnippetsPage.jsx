@@ -1,20 +1,18 @@
 import { Code2 } from 'lucide-react'
-import PageContainer from '../../components/PageContainer.jsx'
-import PlaceholderCard from '../../components/PlaceholderCard.jsx'
+import KnowledgeVaultWorkspace from '../../components/knowledge-vault/KnowledgeVaultWorkspace.jsx'
 
 function CodeSnippetsPage() {
   return (
-    <PageContainer
-      section="Knowledge Vault"
+    <KnowledgeVaultWorkspace
       title="Code Snippets"
       description="Keep reusable patterns, commands, and small code solutions close at hand."
-    >
-      <PlaceholderCard
-        icon={Code2}
-        title="Snippet collection"
-        message="Reusable code examples, shell commands, and implementation patterns will be stored here."
-      />
-    </PageContainer>
+      createButtonLabel="Create Snippet"
+      mode="snippet"
+      emptyIcon={Code2}
+      emptyTitle="No code snippets saved yet"
+      emptyMessage="Store frequently used code patterns, utilities, and shell commands in a readable monospace library."
+      searchPlaceholder="Search snippet titles, code, descriptions, or tags..."
+    />
   )
 }
 

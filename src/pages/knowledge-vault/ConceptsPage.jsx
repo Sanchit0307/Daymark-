@@ -1,20 +1,18 @@
 import { Lightbulb } from 'lucide-react'
-import PageContainer from '../../components/PageContainer.jsx'
-import PlaceholderCard from '../../components/PlaceholderCard.jsx'
+import KnowledgeVaultWorkspace from '../../components/knowledge-vault/KnowledgeVaultWorkspace.jsx'
 
 function ConceptsPage() {
   return (
-    <PageContainer
-      section="Knowledge Vault"
+    <KnowledgeVaultWorkspace
       title="Concepts"
       description="Distil core ideas, architecture patterns, and foundational theory."
-    >
-      <PlaceholderCard
-        icon={Lightbulb}
-        title="Concept notes"
-        message="Evergreen explanations of programming principles and technical mental models will be managed here."
-      />
-    </PageContainer>
+      createButtonLabel="Create Concept"
+      mode="concept"
+      emptyIcon={Lightbulb}
+      emptyTitle="No concepts saved yet"
+      emptyMessage="Document evergreen mental models, design principles, and technical concepts with optional related topics."
+      searchPlaceholder="Search concepts, content, topics, or tags..."
+    />
   )
 }
 

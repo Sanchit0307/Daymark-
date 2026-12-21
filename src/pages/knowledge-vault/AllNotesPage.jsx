@@ -1,20 +1,18 @@
 import { FileText } from 'lucide-react'
-import PageContainer from '../../components/PageContainer.jsx'
-import PlaceholderCard from '../../components/PlaceholderCard.jsx'
+import KnowledgeVaultWorkspace from '../../components/knowledge-vault/KnowledgeVaultWorkspace.jsx'
 
 function AllNotesPage() {
   return (
-    <PageContainer
-      section="Knowledge Vault"
+    <KnowledgeVaultWorkspace
       title="All Notes"
-      description="Browse and organise your personal technical notes and references."
-    >
-      <PlaceholderCard
-        icon={FileText}
-        title="Notes library"
-        message="Your searchable collection of development and learning notes will appear here."
-      />
-    </PageContainer>
+      description="Browse, search, and organise notes, concepts, resources, and code snippets in one place."
+      createButtonLabel="Create Note"
+      mode="all"
+      emptyIcon={FileText}
+      emptyTitle="Your Knowledge Vault is empty"
+      emptyMessage="Start capturing technical notes, core concepts, useful resources, or reusable code snippets."
+      searchPlaceholder="Search title, content, tags, or code..."
+    />
   )
 }
 
