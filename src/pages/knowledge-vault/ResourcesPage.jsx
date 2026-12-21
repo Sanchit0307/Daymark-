@@ -1,20 +1,18 @@
 import { Bookmark } from 'lucide-react'
-import PageContainer from '../../components/PageContainer.jsx'
-import PlaceholderCard from '../../components/PlaceholderCard.jsx'
+import KnowledgeVaultWorkspace from '../../components/knowledge-vault/KnowledgeVaultWorkspace.jsx'
 
 function ResourcesPage() {
   return (
-    <PageContainer
-      section="Knowledge Vault"
+    <KnowledgeVaultWorkspace
       title="Resources"
-      description="Collect articles, documentation links, talks, and reference material."
-    >
-      <PlaceholderCard
-        icon={Bookmark}
-        title="Saved resources"
-        message="Bookmarked documentation, guides, and external reading material will be curated in this space."
-      />
-    </PageContainer>
+      description="Collect articles, documentation links, tutorials, talks, and reference material."
+      createButtonLabel="Add Resource"
+      mode="resource"
+      emptyIcon={Bookmark}
+      emptyTitle="No resources saved yet"
+      emptyMessage="Save validated documentation links, articles, tutorials, and videos for quick reference."
+      searchPlaceholder="Search resource titles, URLs, descriptions, or tags..."
+    />
   )
 }
 
