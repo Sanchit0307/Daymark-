@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FilePlus2, FolderPlus, Route } from 'lucide-react'
 import SectionHeader from './SectionHeader.jsx'
 
@@ -7,24 +8,20 @@ const ACTION_ICONS = {
   project: FolderPlus,
 }
 
-function QuickActionsSection({ actions, onAction }) {
+function QuickActionsSection({ actions }) {
   return (
     <section aria-labelledby="quick-actions-heading" className="space-y-3.5">
-      <SectionHeader
-        id="quick-actions-heading"
-        title="Quick Actions"
-        meta="Creation tools coming soon"
-      />
+      <SectionHeader id="quick-actions-heading" title="Quick Actions" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {actions.map((action) => {
           const Icon = ACTION_ICONS[action.iconKey] ?? FilePlus2
 
           return (
-            <button
+            <Link
               key={action.id}
-              type="button"
-              onClick={() => onAction(action)}
+              to={action.targetPath}
+              state={action.state}
               className="group flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-primary/30 hover:bg-canvas"
             >
               <div
@@ -42,7 +39,7 @@ function QuickActionsSection({ actions, onAction }) {
                   {action.description}
                 </p>
               </div>
-            </button>
+            </Link>
           )
         })}
       </div>

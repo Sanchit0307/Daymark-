@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import PageContainer from '../PageContainer.jsx'
 import StorageNoticeBanner from './StorageNoticeBanner.jsx'
@@ -49,6 +50,8 @@ function KnowledgeVaultWorkspace({
     dismissNotice,
   } = useKnowledgeVault()
 
+  const location = useLocation()
+  const navigate = useNavigate()
   const isAllMode = mode === 'all'
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
@@ -56,10 +59,20 @@ function KnowledgeVaultWorkspace({
   const [selectedResourceType, setSelectedResourceType] = useState('all')
   const [selectedLanguage, setSelectedLanguage] = useState('all')
 
-  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isFormOpen, setIsFormOpen] = useState(() =>
+    Boolean(location.state?.openCreate),
+  )
   const [editingEntry, setEditingEntry] = useState(null)
-  const [viewingEntryId, setViewingEntryId] = useState(null)
+  const [viewingEntryId, setViewingEntryId] = useState(
+    () => location.state?.viewEntryId ?? null,
+  )
   const [deletingEntry, setDeletingEntry] = useState(null)
+
+  useEffect(() => {
+    if (location.state?.openCreate || location.state?.viewEntryId) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
 
   const viewingEntry = useMemo(
     () =>
