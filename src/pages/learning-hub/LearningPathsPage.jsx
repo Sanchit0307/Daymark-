@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Plus, Route } from 'lucide-react'
 import PageContainer from '../../components/PageContainer.jsx'
 import StorageNoticeBanner from '../../components/knowledge-vault/StorageNoticeBanner.jsx'
@@ -24,11 +25,21 @@ function LearningPathsPage() {
     dismissNotice,
   } = useLearningHub()
 
+  const location = useLocation()
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('all')
-  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isFormOpen, setIsFormOpen] = useState(() =>
+    Boolean(location.state?.openCreate),
+  )
   const [editingPath, setEditingPath] = useState(null)
   const [deletingPath, setDeletingPath] = useState(null)
+
+  useEffect(() => {
+    if (location.state?.openCreate) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
 
   const counts = useMemo(
     () => countPathsByStatus(learningPaths),

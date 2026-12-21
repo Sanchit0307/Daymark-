@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import PageContainer from '../PageContainer.jsx'
 import StorageNoticeBanner from '../knowledge-vault/StorageNoticeBanner.jsx'
@@ -38,13 +39,23 @@ function ProjectListWorkspace({
     dismissNotice,
   } = useProjects()
 
+  const location = useLocation()
+  const navigate = useNavigate()
   const isArchiveView = scope === 'archived'
   const [search, setSearch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('all')
   const [selectedTech, setSelectedTech] = useState('all')
-  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isFormOpen, setIsFormOpen] = useState(() =>
+    Boolean(allowCreate && location.state?.openCreate),
+  )
   const [editingProject, setEditingProject] = useState(null)
   const [deletingProject, setDeletingProject] = useState(null)
+
+  useEffect(() => {
+    if (allowCreate && location.state?.openCreate) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [allowCreate, location.pathname, location.state, navigate])
 
   const scopedProjects = useMemo(() => {
     if (scope === 'active') {
