@@ -12,6 +12,7 @@ import ProgressPage from '../pages/learning-hub/ProgressPage.jsx'
 import AllProjectsPage from '../pages/projects/AllProjectsPage.jsx'
 import ActiveProjectsPage from '../pages/projects/ActiveProjectsPage.jsx'
 import ArchivedProjectsPage from '../pages/projects/ArchivedProjectsPage.jsx'
+import ProjectDetailPage from '../pages/projects/ProjectDetailPage.jsx'
 import SettingsPage from '../pages/SettingsPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
@@ -48,6 +49,7 @@ function AppRouter() {
             <Route index element={<AllProjectsPage />} />
             <Route path="active" element={<ActiveProjectsPage />} />
             <Route path="archived" element={<ArchivedProjectsPage />} />
+            <Route path=":projectId" element={<ProjectDetailPage />} />
           </Route>
 
           <Route path="/settings" element={<SettingsPage />} />
