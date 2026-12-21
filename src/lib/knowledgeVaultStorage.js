@@ -6,24 +6,17 @@ import {
   VALID_RESOURCE_TYPES,
 } from '../data/knowledgeVaultConstants.js'
 import {
+  getDefaultStorage,
+  isValidIsoTimestamp,
+  readVersionedEnvelope,
+  writeVersionedEnvelope,
+} from './storage.js'
+import {
   buildEntryPayload,
   isValidHttpUrl,
   normaliseRelatedTopics,
   normaliseTags,
 } from './knowledgeVaultUtils.js'
-
-function getDefaultStorage() {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-function isValidIsoTimestamp(value) {
-  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
-}
 
 function sanitiseStoredEntry(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -82,43 +75,18 @@ function sanitiseStoredEntry(raw) {
  * Safely handles empty storage, invalid JSON, version mismatches, and malformed items.
  */
 export function readVaultEntries(storage = getDefaultStorage()) {
-  if (!storage) {
-    return { entries: [], status: 'unavailable', notice: null }
+  const { status, envelope, notice } = readVersionedEnvelope(
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    'Knowledge Vault data',
+    storage,
+  )
+
+  if (status !== 'ok') {
+    return { entries: [], status, notice }
   }
 
-  let rawText
-  try {
-    rawText = storage.getItem(STORAGE_KEY)
-  } catch {
-    return {
-      entries: [],
-      status: 'error',
-      notice: 'Local storage is unavailable. Changes cannot be persisted.',
-    }
-  }
-
-  if (!rawText) {
-    return { entries: [], status: 'empty', notice: null }
-  }
-
-  let parsed
-  try {
-    parsed = JSON.parse(rawText)
-  } catch {
-    return {
-      entries: [],
-      status: 'corrupted',
-      notice:
-        'Stored Knowledge Vault data could not be read. Showing an empty vault until new entries are saved.',
-    }
-  }
-
-  if (
-    !parsed ||
-    typeof parsed !== 'object' ||
-    Array.isArray(parsed) ||
-    !Array.isArray(parsed.entries)
-  ) {
+  if (!Array.isArray(envelope.entries)) {
     return {
       entries: [],
       status: 'corrupted',
@@ -127,19 +95,10 @@ export function readVaultEntries(storage = getDefaultStorage()) {
     }
   }
 
-  if (parsed.version !== STORAGE_VERSION) {
-    return {
-      entries: [],
-      status: 'unsupported-version',
-      notice:
-        'Stored Knowledge Vault data uses an unsupported schema version. Existing raw data has not been overwritten.',
-    }
-  }
-
   const entries = []
   let droppedCount = 0
 
-  for (const item of parsed.entries) {
+  for (const item of envelope.entries) {
     const clean = sanitiseStoredEntry(item)
     if (clean) {
       entries.push(clean)
@@ -159,27 +118,14 @@ export function readVaultEntries(storage = getDefaultStorage()) {
 }
 
 export function writeVaultEntries(entries, storage = getDefaultStorage()) {
-  if (!storage) {
-    return {
-      ok: false,
-      error: 'Local storage is unavailable in this environment.',
-    }
-  }
-
-  try {
-    const payload = {
+  return writeVersionedEnvelope(
+    STORAGE_KEY,
+    {
       version: STORAGE_VERSION,
       entries,
-    }
-    storage.setItem(STORAGE_KEY, JSON.stringify(payload))
-    return { ok: true, error: null }
-  } catch {
-    return {
-      ok: false,
-      error:
-        'Could not save changes to local storage. Storage may be full or disabled.',
-    }
-  }
+    },
+    storage,
+  )
 }
 
 export function createVaultEntry(
