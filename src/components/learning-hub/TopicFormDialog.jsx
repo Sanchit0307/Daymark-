@@ -127,7 +127,7 @@ function TopicFormDialog({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
           >
             {submitError}
           </div>
@@ -140,7 +140,7 @@ function TopicFormDialog({
               htmlFor="topic-path"
               className="block text-[13px] font-medium text-ink"
             >
-              Learning Path <span className="text-red-600">*</span>
+              Learning Path <span className="text-danger">*</span>
             </label>
             <select
               id="topic-path"
@@ -149,7 +149,7 @@ function TopicFormDialog({
                 updateField('learningPathId', event.target.value)
               }
               aria-invalid={Boolean(errors.learningPathId)}
-              className={`${inputBaseClass} cursor-pointer ${errors.learningPathId ? 'border-red-400 focus:border-red-500' : ''}`}
+              className={`${inputBaseClass} cursor-pointer ${errors.learningPathId ? 'border-danger focus:border-danger' : ''}`}
             >
               <option value="">Select a learning path...</option>
               {learningPaths.map((path) => (
@@ -159,7 +159,7 @@ function TopicFormDialog({
               ))}
             </select>
             {errors.learningPathId && (
-              <p className="text-[12px] text-red-600">
+              <p className="text-[12px] text-danger">
                 {errors.learningPathId}
               </p>
             )}
@@ -172,7 +172,7 @@ function TopicFormDialog({
             htmlFor="topic-title"
             className="block text-[13px] font-medium text-ink"
           >
-            Topic title <span className="text-red-600">*</span>
+            Topic title <span className="text-danger">*</span>
           </label>
           <input
             id="topic-title"
@@ -182,10 +182,10 @@ function TopicFormDialog({
             placeholder="e.g. Custom hooks & dependency arrays"
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? 'topic-title-error' : undefined}
-            className={`${inputBaseClass} ${errors.title ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} ${errors.title ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.title && (
-            <p id="topic-title-error" className="text-[12px] text-red-600">
+            <p id="topic-title-error" className="text-[12px] text-danger">
               {errors.title}
             </p>
           )}

@@ -44,7 +44,7 @@ function EntryDetailDialog({ entry, onClose, onEdit, onDelete }) {
           <button
             type="button"
             onClick={() => onDelete(entry)}
-            className="mr-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-surface px-3 py-1.5 text-[13px] font-medium text-red-700 transition-colors hover:bg-red-50"
+            className="mr-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-3 py-1.5 text-[13px] font-medium text-danger transition-colors hover:bg-danger-soft"
           >
             <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
             Delete

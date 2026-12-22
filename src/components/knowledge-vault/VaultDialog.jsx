@@ -39,7 +39,7 @@ function VaultDialog({
       aria-labelledby="vault-dialog-title"
     >
       <div
-        className="fixed inset-0 bg-ink/30"
+        className="fixed inset-0 bg-backdrop"
         onClick={onClose}
         aria-hidden="true"
       />

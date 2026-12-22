@@ -90,7 +90,7 @@ function LearningPathFormDialog({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
           >
             {submitError}
           </div>
@@ -101,7 +101,7 @@ function LearningPathFormDialog({
             htmlFor="lp-title"
             className="block text-[13px] font-medium text-ink"
           >
-            Title <span className="text-red-600">*</span>
+            Title <span className="text-danger">*</span>
           </label>
           <input
             id="lp-title"
@@ -111,10 +111,10 @@ function LearningPathFormDialog({
             placeholder="e.g. React Architecture & Patterns"
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? 'lp-title-error' : undefined}
-            className={`${inputBaseClass} ${errors.title ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} ${errors.title ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.title && (
-            <p id="lp-title-error" className="text-[12px] text-red-600">
+            <p id="lp-title-error" className="text-[12px] text-danger">
               {errors.title}
             </p>
           )}
@@ -170,10 +170,10 @@ function LearningPathFormDialog({
             aria-describedby={
               errors.targetDate ? 'lp-target-date-error' : undefined
             }
-            className={`${inputBaseClass} ${errors.targetDate ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} ${errors.targetDate ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.targetDate && (
-            <p id="lp-target-date-error" className="text-[12px] text-red-600">
+            <p id="lp-target-date-error" className="text-[12px] text-danger">
               {errors.targetDate}
             </p>
           )}

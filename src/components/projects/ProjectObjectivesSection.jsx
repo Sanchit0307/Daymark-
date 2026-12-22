@@ -122,7 +122,7 @@ function ProjectObjectivesSection({
             placeholder="Add a concrete objective..."
             aria-invalid={Boolean(addError)}
             className={`flex-1 rounded-lg border bg-canvas px-3 py-2 text-[13.5px] text-ink placeholder:text-ink-muted focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none ${
-              addError ? 'border-red-400' : 'border-border'
+              addError ? 'border-danger' : 'border-border'
             }`}
           />
           <button
@@ -133,7 +133,7 @@ function ProjectObjectivesSection({
             Add
           </button>
         </div>
-        {addError && <p className="text-[12px] text-red-600">{addError}</p>}
+        {addError && <p className="text-[12px] text-danger">{addError}</p>}
       </form>
 
       {/* Objectives list */}
@@ -191,7 +191,7 @@ function ProjectObjectivesSection({
                       </button>
                     </div>
                     {editError && (
-                      <p className="text-[12px] text-red-600">{editError}</p>
+                      <p className="text-[12px] text-danger">{editError}</p>
                     )}
                   </div>
                 ) : (
@@ -231,7 +231,7 @@ function ProjectObjectivesSection({
                       <button
                         type="button"
                         onClick={() => onDelete(objective.id)}
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger"
                         aria-label={`Delete objective ${objective.title}`}
                         title="Delete"
                       >
