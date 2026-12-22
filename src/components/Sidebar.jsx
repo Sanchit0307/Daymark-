@@ -140,7 +140,7 @@ function Sidebar({ isMobileOpen, onCloseMobile }) {
           aria-label="Workspace navigation"
         >
           <div
-            className="fixed inset-0 bg-ink/25 transition-opacity"
+            className="fixed inset-0 bg-backdrop transition-opacity"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

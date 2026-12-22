@@ -129,7 +129,7 @@ function EntryCard({ entry, onView, onEdit, onDelete, showTypeBadge = true }) {
             <button
               type="button"
               onClick={() => onDelete(entry)}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-red-50 hover:text-red-700"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger"
               aria-label={`Delete ${entry.title}`}
               title="Delete"
             >

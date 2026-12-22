@@ -99,7 +99,7 @@ function ProjectFormDialog({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
           >
             {submitError}
           </div>
@@ -110,7 +110,7 @@ function ProjectFormDialog({
             htmlFor="project-name"
             className="block text-[13px] font-medium text-ink"
           >
-            Project name <span className="text-red-600">*</span>
+            Project name <span className="text-danger">*</span>
           </label>
           <input
             id="project-name"
@@ -120,10 +120,10 @@ function ProjectFormDialog({
             placeholder="e.g. Daymark Workspace"
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? 'project-name-error' : undefined}
-            className={`${inputBaseClass} ${errors.name ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} ${errors.name ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.name && (
-            <p id="project-name-error" className="text-[12px] text-red-600">
+            <p id="project-name-error" className="text-[12px] text-danger">
               {errors.name}
             </p>
           )}
@@ -166,7 +166,7 @@ function ProjectFormDialog({
             ))}
           </select>
           {errors.status && (
-            <p className="text-[12px] text-red-600">{errors.status}</p>
+            <p className="text-[12px] text-danger">{errors.status}</p>
           )}
         </div>
 
@@ -194,10 +194,10 @@ function ProjectFormDialog({
               value={draft.startDate}
               onChange={(event) => updateField('startDate', event.target.value)}
               aria-invalid={Boolean(errors.startDate)}
-              className={`${inputBaseClass} ${errors.startDate ? 'border-red-400 focus:border-red-500' : ''}`}
+              className={`${inputBaseClass} ${errors.startDate ? 'border-danger focus:border-danger' : ''}`}
             />
             {errors.startDate && (
-              <p className="text-[12px] text-red-600">{errors.startDate}</p>
+              <p className="text-[12px] text-danger">{errors.startDate}</p>
             )}
           </div>
 
@@ -216,10 +216,10 @@ function ProjectFormDialog({
                 updateField('targetDate', event.target.value)
               }
               aria-invalid={Boolean(errors.targetDate)}
-              className={`${inputBaseClass} ${errors.targetDate ? 'border-red-400 focus:border-red-500' : ''}`}
+              className={`${inputBaseClass} ${errors.targetDate ? 'border-danger focus:border-danger' : ''}`}
             />
             {errors.targetDate && (
-              <p className="text-[12px] text-red-600">{errors.targetDate}</p>
+              <p className="text-[12px] text-danger">{errors.targetDate}</p>
             )}
           </div>
         </div>

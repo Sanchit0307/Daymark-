@@ -151,7 +151,7 @@ function ProjectVaultConnectionsSection({
                         <button
                           type="button"
                           onClick={() => onUnlink(id)}
-                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger"
                           aria-label={`Unlink ${entry.title}`}
                           title="Unlink"
                         >
@@ -192,7 +192,7 @@ function ProjectVaultConnectionsSection({
           )}
 
           {missingLinks.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">
+            <div className="space-y-1.5 rounded-lg border border-warning-border bg-warning-soft px-3.5 py-2.5 text-[12.5px] text-warning">
               <p className="font-medium">
                 {missingLinks.length} linked Knowledge Vault{' '}
                 {missingLinks.length === 1 ? 'entry is' : 'entries are'} missing
@@ -204,7 +204,7 @@ function ProjectVaultConnectionsSection({
                     key={id}
                     type="button"
                     onClick={() => onUnlink(id)}
-                    className="cursor-pointer font-medium text-amber-900 underline underline-offset-2 hover:text-amber-700"
+                    className="cursor-pointer font-medium text-warning underline underline-offset-2 hover:opacity-80"
                   >
                     Remove missing link
                   </button>

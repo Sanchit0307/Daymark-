@@ -123,7 +123,7 @@ function EntryFormDialog({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700"
+            className="rounded-lg border border-danger-border bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
           >
             {submitError}
           </div>
@@ -159,7 +159,7 @@ function EntryFormDialog({
             htmlFor="entry-title"
             className="block text-[13px] font-medium text-ink"
           >
-            Title <span className="text-red-600">*</span>
+            Title <span className="text-danger">*</span>
           </label>
           <input
             id="entry-title"
@@ -177,10 +177,10 @@ function EntryFormDialog({
             }
             aria-invalid={Boolean(errors.title)}
             aria-describedby={errors.title ? 'entry-title-error' : undefined}
-            className={`${inputBaseClass} ${errors.title ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} ${errors.title ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.title && (
-            <p id="entry-title-error" className="text-[12px] text-red-600">
+            <p id="entry-title-error" className="text-[12px] text-danger">
               {errors.title}
             </p>
           )}
@@ -194,7 +194,7 @@ function EntryFormDialog({
                 htmlFor="entry-url"
                 className="block text-[13px] font-medium text-ink"
               >
-                URL <span className="text-red-600">*</span>
+                URL <span className="text-danger">*</span>
               </label>
               <input
                 id="entry-url"
@@ -204,10 +204,10 @@ function EntryFormDialog({
                 placeholder="https://developer.mozilla.org/..."
                 aria-invalid={Boolean(errors.url)}
                 aria-describedby={errors.url ? 'entry-url-error' : undefined}
-                className={`${inputBaseClass} ${errors.url ? 'border-red-400 focus:border-red-500' : ''}`}
+                className={`${inputBaseClass} ${errors.url ? 'border-danger focus:border-danger' : ''}`}
               />
               {errors.url && (
-                <p id="entry-url-error" className="text-[12px] text-red-600">
+                <p id="entry-url-error" className="text-[12px] text-danger">
                   {errors.url}
                 </p>
               )}
@@ -218,7 +218,7 @@ function EntryFormDialog({
                 htmlFor="entry-resource-type"
                 className="block text-[13px] font-medium text-ink"
               >
-                Resource type <span className="text-red-600">*</span>
+                Resource type <span className="text-danger">*</span>
               </label>
               <select
                 id="entry-resource-type"
@@ -235,7 +235,7 @@ function EntryFormDialog({
                 ))}
               </select>
               {errors.resourceType && (
-                <p className="text-[12px] text-red-600">
+                <p className="text-[12px] text-danger">
                   {errors.resourceType}
                 </p>
               )}
@@ -251,7 +251,7 @@ function EntryFormDialog({
                 htmlFor="entry-language"
                 className="block text-[13px] font-medium text-ink"
               >
-                Language <span className="text-red-600">*</span>
+                Language <span className="text-danger">*</span>
               </label>
               <select
                 id="entry-language"
@@ -266,7 +266,7 @@ function EntryFormDialog({
                 ))}
               </select>
               {errors.language && (
-                <p className="text-[12px] text-red-600">{errors.language}</p>
+                <p className="text-[12px] text-danger">{errors.language}</p>
               )}
             </div>
 
@@ -275,7 +275,7 @@ function EntryFormDialog({
                 htmlFor="entry-code"
                 className="block text-[13px] font-medium text-ink"
               >
-                Code <span className="text-red-600">*</span>
+                Code <span className="text-danger">*</span>
               </label>
               <textarea
                 id="entry-code"
@@ -286,10 +286,10 @@ function EntryFormDialog({
                 spellCheck={false}
                 aria-invalid={Boolean(errors.code)}
                 aria-describedby={errors.code ? 'entry-code-error' : undefined}
-                className={`${inputBaseClass} bg-canvas font-mono text-[13px] leading-relaxed ${errors.code ? 'border-red-400 focus:border-red-500' : ''}`}
+                className={`${inputBaseClass} bg-canvas font-mono text-[13px] leading-relaxed ${errors.code ? 'border-danger focus:border-danger' : ''}`}
               />
               {errors.code && (
-                <p id="entry-code-error" className="text-[12px] text-red-600">
+                <p id="entry-code-error" className="text-[12px] text-danger">
                   {errors.code}
                 </p>
               )}
@@ -309,7 +309,7 @@ function EntryFormDialog({
             {(draft.type === 'note' || draft.type === 'concept') && (
               <>
                 {' '}
-                <span className="text-red-600">*</span>
+                <span className="text-danger">*</span>
               </>
             )}
           </label>
@@ -329,10 +329,10 @@ function EntryFormDialog({
             aria-describedby={
               errors.content ? 'entry-content-error' : undefined
             }
-            className={`${inputBaseClass} leading-relaxed ${errors.content ? 'border-red-400 focus:border-red-500' : ''}`}
+            className={`${inputBaseClass} leading-relaxed ${errors.content ? 'border-danger focus:border-danger' : ''}`}
           />
           {errors.content && (
-            <p id="entry-content-error" className="text-[12px] text-red-600">
+            <p id="entry-content-error" className="text-[12px] text-danger">
               {errors.content}
             </p>
           )}
