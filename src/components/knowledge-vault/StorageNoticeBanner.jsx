@@ -6,13 +6,13 @@ function StorageNoticeBanner({ message, onDismiss }) {
   return (
     <div
       role="alert"
-      className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900"
+      className="flex items-start justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-[13px] text-warning"
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle
           size={16}
           strokeWidth={1.75}
-          className="mt-0.5 shrink-0 text-amber-700"
+          className="mt-0.5 shrink-0 text-warning"
           aria-hidden="true"
         />
         <p className="leading-relaxed">{message}</p>
@@ -22,7 +22,7 @@ function StorageNoticeBanner({ message, onDismiss }) {
         <button
           type="button"
           onClick={onDismiss}
-          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-amber-800 hover:bg-amber-100"
+          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-warning hover:bg-warning-hover"
           aria-label="Dismiss storage notice"
         >
           <X size={15} strokeWidth={2} />
