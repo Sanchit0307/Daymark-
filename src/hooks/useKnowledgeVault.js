@@ -1,80 +1,161 @@
-import { useCallback, useEffect, useState } from 'react'
-import { STORAGE_KEY } from '../data/knowledgeVaultConstants.js'
-import {
-  createVaultEntry,
-  deleteVaultEntry,
-  readVaultEntries,
-  updateVaultEntry,
-} from '../lib/knowledgeVaultStorage.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRepositories } from './useRepositories.js'
 
 export function useKnowledgeVault() {
-  const [vaultState, setVaultState] = useState(() => readVaultEntries())
-  const [storageError, setStorageError] = useState(null)
+  const { knowledgeVault } = useRepositories()
+  const [vaultState, setVaultState] = useState({
+    entries: [],
+    status: 'loading',
+    notice: null,
+  })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    function handleStorageSync(event) {
-      if (event.key === STORAGE_KEY || event.key === null) {
-        setVaultState(readVaultEntries())
+  const isMountedRef = useRef(true)
+  const requestVersionRef = useRef(0)
+
+  const loadEntries = useCallback(async () => {
+    const requestId = ++requestVersionRef.current
+    setIsLoading(true)
+
+    try {
+      const result = await knowledgeVault.listEntries()
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+
+      setVaultState({
+        entries: result.entries,
+        status: result.status,
+        notice: result.notice,
+      })
+      setError(result.error ?? null)
+    } catch {
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+      setError('Failed to load Knowledge Vault entries.')
+    } finally {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setIsLoading(false)
       }
     }
+  }, [knowledgeVault])
 
-    window.addEventListener('storage', handleStorageSync)
-    return () => window.removeEventListener('storage', handleStorageSync)
+  useEffect(() => {
+    isMountedRef.current = true
+    const requestId = ++requestVersionRef.current
+
+    knowledgeVault
+      .listEntries()
+      .then((result) => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setVaultState({
+          entries: result.entries,
+          status: result.status,
+          notice: result.notice,
+        })
+        setError(result.error ?? null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setError('Failed to load Knowledge Vault entries.')
+        setIsLoading(false)
+      })
+
+    const unsubscribe = knowledgeVault.subscribe(() => {
+      loadEntries()
+    })
+
+    return () => {
+      isMountedRef.current = false
+      unsubscribe()
+    }
+  }, [knowledgeVault, loadEntries])
+
+  const runMutation = useCallback(async (operation, fallbackMessage) => {
+    const requestId = ++requestVersionRef.current
+
+    try {
+      const result = await operation()
+      if (!result.ok) {
+        if (isMountedRef.current && requestId === requestVersionRef.current) {
+          setError(result.error ?? fallbackMessage)
+        }
+        return {
+          ok: false,
+          entry: null,
+          deleted: false,
+          error: result.error ?? fallbackMessage,
+        }
+      }
+
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(null)
+        setVaultState({
+          entries: result.entries,
+          status: 'ok',
+          notice: null,
+        })
+        setIsLoading(false)
+      }
+      return result
+    } catch {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(fallbackMessage)
+      }
+      return {
+        ok: false,
+        entry: null,
+        deleted: false,
+        error: fallbackMessage,
+      }
+    }
   }, [])
 
   const createEntry = useCallback(
-    (draft) => {
-      const result = createVaultEntry(vaultState.entries, draft)
-      if (result.error) {
-        setStorageError(result.error)
-        return { ok: false, entry: null, error: result.error }
-      }
-
-      setStorageError(null)
-      setVaultState({ entries: result.entries, status: 'ok', notice: null })
-      return { ok: true, entry: result.entry, error: null }
-    },
-    [vaultState.entries],
+    (draft) =>
+      runMutation(
+        () => knowledgeVault.createEntry(draft),
+        'Failed to create entry.',
+      ),
+    [knowledgeVault, runMutation],
   )
 
   const updateEntry = useCallback(
-    (id, draft) => {
-      const result = updateVaultEntry(vaultState.entries, id, draft)
-      if (result.error) {
-        setStorageError(result.error)
-        return { ok: false, entry: null, error: result.error }
-      }
-
-      setStorageError(null)
-      setVaultState({ entries: result.entries, status: 'ok', notice: null })
-      return { ok: true, entry: result.entry, error: null }
-    },
-    [vaultState.entries],
+    (id, draft) =>
+      runMutation(
+        () => knowledgeVault.updateEntry(id, draft),
+        'Failed to update entry.',
+      ),
+    [knowledgeVault, runMutation],
   )
 
   const deleteEntry = useCallback(
-    (id) => {
-      const result = deleteVaultEntry(vaultState.entries, id)
-      if (result.error) {
-        setStorageError(result.error)
-        return { ok: false, deleted: false, error: result.error }
-      }
-
-      setStorageError(null)
-      setVaultState({ entries: result.entries, status: 'ok', notice: null })
-      return { ok: true, deleted: true, error: null }
-    },
-    [vaultState.entries],
+    (id) =>
+      runMutation(
+        () => knowledgeVault.deleteEntry(id),
+        'Failed to delete entry.',
+      ),
+    [knowledgeVault, runMutation],
   )
 
   const dismissNotice = useCallback(() => {
-    setStorageError(null)
+    setError(null)
     setVaultState((prev) => ({ ...prev, notice: null }))
   }, [])
 
   return {
     entries: vaultState.entries,
-    storageNotice: storageError ?? vaultState.notice,
+    isLoading,
+    error,
+    storageNotice: error ?? vaultState.notice,
+    reload: loadEntries,
     createEntry,
     updateEntry,
     deleteEntry,

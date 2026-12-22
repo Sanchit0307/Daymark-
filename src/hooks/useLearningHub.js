@@ -1,43 +1,89 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LEARNING_HUB_STORAGE_KEY } from '../data/learningHubConstants.js'
-import {
-  createLearningPathRecord,
-  createTopicRecord,
-  deleteLearningPathRecord,
-  deleteTopicRecord,
-  readLearningHubData,
-  reorderTopicRecord,
-  updateLearningPathRecord,
-  updateTopicRecord,
-  updateTopicStatusRecord,
-} from '../lib/learningHubStorage.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   enrichLearningPaths,
   getOverallProgressStats,
 } from '../lib/learningHubUtils.js'
+import { useRepositories } from './useRepositories.js'
 
 export function useLearningHub() {
-  const [hubState, setHubState] = useState(() => readLearningHubData())
-  const [storageError, setStorageError] = useState(null)
+  const { learningHub } = useRepositories()
+  const [hubState, setHubState] = useState({
+    learningPaths: [],
+    topics: [],
+    status: 'loading',
+    notice: null,
+  })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    function handleStorageSync(event) {
-      if (event.key === LEARNING_HUB_STORAGE_KEY || event.key === null) {
-        setHubState(readLearningHubData())
+  const isMountedRef = useRef(true)
+  const requestVersionRef = useRef(0)
+
+  const loadData = useCallback(async () => {
+    const requestId = ++requestVersionRef.current
+    setIsLoading(true)
+
+    try {
+      const result = await learningHub.listData()
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+
+      setHubState({
+        learningPaths: result.learningPaths,
+        topics: result.topics,
+        status: result.status,
+        notice: result.notice,
+      })
+      setError(result.error ?? null)
+    } catch {
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+      setError('Failed to load Learning Hub data.')
+    } finally {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setIsLoading(false)
       }
     }
+  }, [learningHub])
 
-    window.addEventListener('storage', handleStorageSync)
-    return () => window.removeEventListener('storage', handleStorageSync)
-  }, [])
+  useEffect(() => {
+    isMountedRef.current = true
+    const requestId = ++requestVersionRef.current
 
-  const rawData = useMemo(
-    () => ({
-      learningPaths: hubState.learningPaths,
-      topics: hubState.topics,
-    }),
-    [hubState.learningPaths, hubState.topics],
-  )
+    learningHub
+      .listData()
+      .then((result) => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setHubState({
+          learningPaths: result.learningPaths,
+          topics: result.topics,
+          status: result.status,
+          notice: result.notice,
+        })
+        setError(result.error ?? null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setError('Failed to load Learning Hub data.')
+        setIsLoading(false)
+      })
+
+    const unsubscribe = learningHub.subscribe(() => {
+      loadData()
+    })
+
+    return () => {
+      isMountedRef.current = false
+      unsubscribe()
+    }
+  }, [learningHub, loadData])
 
   const enrichedPaths = useMemo(
     () => enrichLearningPaths(hubState.learningPaths, hubState.topics),
@@ -54,95 +100,125 @@ export function useLearningHub() {
     [enrichedPaths, hubState.topics],
   )
 
-  const applyResult = useCallback((result) => {
-    if (result.error) {
-      setStorageError(result.error)
-      return false
+  const runMutation = useCallback(async (operation, fallbackMessage) => {
+    const requestId = ++requestVersionRef.current
+
+    try {
+      const result = await operation()
+      if (!result.ok) {
+        if (isMountedRef.current && requestId === requestVersionRef.current) {
+          setError(result.error ?? fallbackMessage)
+        }
+        return {
+          ok: false,
+          learningPath: null,
+          topic: null,
+          moved: false,
+          deleted: false,
+          error: result.error ?? fallbackMessage,
+        }
+      }
+
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(null)
+        setHubState({
+          learningPaths: result.learningPaths,
+          topics: result.topics,
+          status: 'ok',
+          notice: null,
+        })
+        setIsLoading(false)
+      }
+      return result
+    } catch {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(fallbackMessage)
+      }
+      return {
+        ok: false,
+        learningPath: null,
+        topic: null,
+        moved: false,
+        deleted: false,
+        error: fallbackMessage,
+      }
     }
-    setStorageError(null)
-    setHubState({
-      learningPaths: result.data.learningPaths,
-      topics: result.data.topics,
-      status: 'ok',
-      notice: null,
-    })
-    return true
   }, [])
 
   const createLearningPath = useCallback(
-    (draft) => {
-      const result = createLearningPathRecord(rawData, draft)
-      const ok = applyResult(result)
-      return { ok, learningPath: result.learningPath, error: result.error }
-    },
-    [rawData, applyResult],
+    (draft) =>
+      runMutation(
+        () => learningHub.createLearningPath(draft),
+        'Failed to create learning path.',
+      ),
+    [learningHub, runMutation],
   )
 
   const updateLearningPath = useCallback(
-    (id, draft) => {
-      const result = updateLearningPathRecord(rawData, id, draft)
-      const ok = applyResult(result)
-      return { ok, learningPath: result.learningPath, error: result.error }
-    },
-    [rawData, applyResult],
+    (id, draft) =>
+      runMutation(
+        () => learningHub.updateLearningPath(id, draft),
+        'Failed to update learning path.',
+      ),
+    [learningHub, runMutation],
   )
 
   const deleteLearningPath = useCallback(
-    (id) => {
-      const result = deleteLearningPathRecord(rawData, id)
-      const ok = applyResult(result)
-      return { ok, deleted: result.deleted, error: result.error }
-    },
-    [rawData, applyResult],
+    (id) =>
+      runMutation(
+        () => learningHub.deleteLearningPath(id),
+        'Failed to delete learning path.',
+      ),
+    [learningHub, runMutation],
   )
 
   const createTopic = useCallback(
-    (learningPathId, draft) => {
-      const result = createTopicRecord(rawData, learningPathId, draft)
-      const ok = applyResult(result)
-      return { ok, topic: result.topic, error: result.error }
-    },
-    [rawData, applyResult],
+    (learningPathId, draft) =>
+      runMutation(
+        () => learningHub.createTopic(learningPathId, draft),
+        'Failed to create topic.',
+      ),
+    [learningHub, runMutation],
   )
 
   const updateTopic = useCallback(
-    (topicId, draft) => {
-      const result = updateTopicRecord(rawData, topicId, draft)
-      const ok = applyResult(result)
-      return { ok, topic: result.topic, error: result.error }
-    },
-    [rawData, applyResult],
+    (topicId, draft) =>
+      runMutation(
+        () => learningHub.updateTopic(topicId, draft),
+        'Failed to update topic.',
+      ),
+    [learningHub, runMutation],
   )
 
   const changeTopicStatus = useCallback(
-    (topicId, status) => {
-      const result = updateTopicStatusRecord(rawData, topicId, status)
-      const ok = applyResult(result)
-      return { ok, topic: result.topic, error: result.error }
-    },
-    [rawData, applyResult],
+    (topicId, status) =>
+      runMutation(
+        () => learningHub.updateTopicStatus(topicId, status),
+        'Failed to update topic status.',
+      ),
+    [learningHub, runMutation],
   )
 
   const reorderTopic = useCallback(
-    (topicId, direction) => {
-      const result = reorderTopicRecord(rawData, topicId, direction)
-      const ok = applyResult(result)
-      return { ok, moved: result.moved, error: result.error }
-    },
-    [rawData, applyResult],
+    (topicId, direction) =>
+      runMutation(
+        () => learningHub.reorderTopic(topicId, direction),
+        'Failed to reorder topic.',
+      ),
+    [learningHub, runMutation],
   )
 
   const deleteTopic = useCallback(
-    (topicId) => {
-      const result = deleteTopicRecord(rawData, topicId)
-      const ok = applyResult(result)
-      return { ok, deleted: result.deleted, error: result.error }
-    },
-    [rawData, applyResult],
+    (topicId) =>
+      runMutation(
+        () => learningHub.deleteTopic(topicId),
+        'Failed to delete topic.',
+      ),
+    [learningHub, runMutation],
   )
 
   const dismissNotice = useCallback(() => {
-    setStorageError(null)
+    setError(null)
     setHubState((prev) => ({ ...prev, notice: null }))
   }, [])
 
@@ -151,7 +227,10 @@ export function useLearningHub() {
     topics: hubState.topics,
     pathTitleMap,
     overallStats,
-    storageNotice: storageError ?? hubState.notice,
+    isLoading,
+    error,
+    storageNotice: error ?? hubState.notice,
+    reload: loadData,
     createLearningPath,
     updateLearningPath,
     deleteLearningPath,

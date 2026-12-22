@@ -29,6 +29,7 @@ function LearningPathDetailPage() {
   const {
     learningPaths,
     topics,
+    isLoading,
     storageNotice,
     updateLearningPath,
     deleteLearningPath,
@@ -66,6 +67,20 @@ function LearningPathDetailPage() {
     [topics, viewingTopicId],
   )
 
+  if (isLoading) {
+    return (
+      <PageContainer
+        section="Learning Hub"
+        title="Loading learning path..."
+        description="Fetching your topics and progress."
+      >
+        <div className="rounded-xl border border-border bg-surface px-6 py-8 text-[14px] text-ink-secondary">
+          Loading...
+        </div>
+      </PageContainer>
+    )
+  }
+
   if (!learningPath) {
     return (
       <PageContainer
@@ -91,10 +106,10 @@ function LearningPathDetailPage() {
 
   const { progress, topics: pathTopics } = learningPath
 
-  function handleConfirmDeletePath() {
-    const result = deleteLearningPath(learningPath.id)
+  async function handleConfirmDeletePath() {
+    const result = await deleteLearningPath(learningPath.id)
     setIsDeletePathOpen(false)
-    if (result.ok) {
+    if (result && result.ok) {
       navigate('/learning-hub/paths')
     }
   }
@@ -122,10 +137,12 @@ function LearningPathDetailPage() {
     setDeletingTopic(topic)
   }
 
-  function handleConfirmDeleteTopic() {
+  async function handleConfirmDeleteTopic() {
     if (!deletingTopic) return
-    deleteTopic(deletingTopic.id)
-    setDeletingTopic(null)
+    const result = await deleteTopic(deletingTopic.id)
+    if (!result || result.ok) {
+      setDeletingTopic(null)
+    }
   }
 
   function countValidLinkedNotes(topic) {

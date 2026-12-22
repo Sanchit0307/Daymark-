@@ -93,10 +93,12 @@ function TopicsPage() {
     setDeletingTopic(topic)
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!deletingTopic) return
-    deleteTopic(deletingTopic.id)
-    setDeletingTopic(null)
+    const result = await deleteTopic(deletingTopic.id)
+    if (!result || result.ok) {
+      setDeletingTopic(null)
+    }
   }
 
   function countValidLinkedNotes(topic) {

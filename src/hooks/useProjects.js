@@ -1,204 +1,242 @@
-import { useCallback, useEffect, useState } from 'react'
-import { PROJECTS_STORAGE_KEY } from '../data/projectsConstants.js'
-import {
-  addProjectObjectiveRecord,
-  createProjectRecord,
-  deleteProjectObjectiveRecord,
-  deleteProjectRecord,
-  readProjectsData,
-  setProjectLearningPathLinksRecord,
-  setProjectNoteLinksRecord,
-  unlinkProjectLearningPathRecord,
-  unlinkProjectNoteRecord,
-  updateProjectDocumentationRecord,
-  updateProjectObjectiveRecord,
-  updateProjectRecord,
-  updateProjectStatusRecord,
-} from '../lib/projectsStorage.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRepositories } from './useRepositories.js'
 
 export function useProjects() {
-  const [projectsState, setProjectsState] = useState(() => readProjectsData())
-  const [storageError, setStorageError] = useState(null)
+  const { projects: projectsRepo } = useRepositories()
+  const [projectsState, setProjectsState] = useState({
+    projects: [],
+    status: 'loading',
+    notice: null,
+  })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
-    function handleStorageSync(event) {
-      if (event.key === PROJECTS_STORAGE_KEY || event.key === null) {
-        setProjectsState(readProjectsData())
+  const isMountedRef = useRef(true)
+  const requestVersionRef = useRef(0)
+
+  const loadProjects = useCallback(async () => {
+    const requestId = ++requestVersionRef.current
+    setIsLoading(true)
+
+    try {
+      const result = await projectsRepo.listProjects()
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+
+      setProjectsState({
+        projects: result.projects,
+        status: result.status,
+        notice: result.notice,
+      })
+      setError(result.error ?? null)
+    } catch {
+      if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+        return
+      }
+      setError('Failed to load projects.')
+    } finally {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setIsLoading(false)
       }
     }
+  }, [projectsRepo])
 
-    window.addEventListener('storage', handleStorageSync)
-    return () => window.removeEventListener('storage', handleStorageSync)
-  }, [])
+  useEffect(() => {
+    isMountedRef.current = true
+    const requestId = ++requestVersionRef.current
 
-  const applyResult = useCallback((result) => {
-    if (result.error) {
-      setStorageError(result.error)
-      return false
-    }
+    projectsRepo
+      .listProjects()
+      .then((result) => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setProjectsState({
+          projects: result.projects,
+          status: result.status,
+          notice: result.notice,
+        })
+        setError(result.error ?? null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!isMountedRef.current || requestId !== requestVersionRef.current) {
+          return
+        }
+        setError('Failed to load projects.')
+        setIsLoading(false)
+      })
 
-    setStorageError(null)
-    setProjectsState({
-      projects: result.projects,
-      status: 'ok',
-      notice: null,
+    const unsubscribe = projectsRepo.subscribe(() => {
+      loadProjects()
     })
-    return true
+
+    return () => {
+      isMountedRef.current = false
+      unsubscribe()
+    }
+  }, [projectsRepo, loadProjects])
+
+  const runMutation = useCallback(async (operation, fallbackMessage) => {
+    const requestId = ++requestVersionRef.current
+
+    try {
+      const result = await operation()
+      if (!result.ok) {
+        if (isMountedRef.current && requestId === requestVersionRef.current) {
+          setError(result.error ?? fallbackMessage)
+        }
+        return {
+          ok: false,
+          project: null,
+          deleted: false,
+          error: result.error ?? fallbackMessage,
+        }
+      }
+
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(null)
+        setProjectsState({
+          projects: result.projects,
+          status: 'ok',
+          notice: null,
+        })
+        setIsLoading(false)
+      }
+      return result
+    } catch {
+      if (isMountedRef.current && requestId === requestVersionRef.current) {
+        setError(fallbackMessage)
+      }
+      return {
+        ok: false,
+        project: null,
+        deleted: false,
+        error: fallbackMessage,
+      }
+    }
   }, [])
 
   const createProject = useCallback(
-    (draft) => {
-      const result = createProjectRecord(projectsState.projects, draft)
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (draft) =>
+      runMutation(
+        () => projectsRepo.createProject(draft),
+        'Failed to create project.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const updateProject = useCallback(
-    (id, draft) => {
-      const result = updateProjectRecord(projectsState.projects, id, draft)
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (id, draft) =>
+      runMutation(
+        () => projectsRepo.updateProject(id, draft),
+        'Failed to update project.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const changeProjectStatus = useCallback(
-    (id, status) => {
-      const result = updateProjectStatusRecord(
-        projectsState.projects,
-        id,
-        status,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (id, status) =>
+      runMutation(
+        () => projectsRepo.updateProjectStatus(id, status),
+        'Failed to update project status.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const deleteProject = useCallback(
-    (id) => {
-      const result = deleteProjectRecord(projectsState.projects, id)
-      const ok = applyResult(result)
-      return { ok, deleted: result.deleted, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (id) =>
+      runMutation(
+        () => projectsRepo.deleteProject(id),
+        'Failed to delete project.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const addObjective = useCallback(
-    (projectId, title) => {
-      const result = addProjectObjectiveRecord(
-        projectsState.projects,
-        projectId,
-        title,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, title) =>
+      runMutation(
+        () => projectsRepo.addObjective(projectId, title),
+        'Failed to add objective.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const updateObjective = useCallback(
-    (projectId, objectiveId, updates) => {
-      const result = updateProjectObjectiveRecord(
-        projectsState.projects,
-        projectId,
-        objectiveId,
-        updates,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, objectiveId, updates) =>
+      runMutation(
+        () => projectsRepo.updateObjective(projectId, objectiveId, updates),
+        'Failed to update objective.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const deleteObjective = useCallback(
-    (projectId, objectiveId) => {
-      const result = deleteProjectObjectiveRecord(
-        projectsState.projects,
-        projectId,
-        objectiveId,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, objectiveId) =>
+      runMutation(
+        () => projectsRepo.deleteObjective(projectId, objectiveId),
+        'Failed to delete objective.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const setNoteLinks = useCallback(
-    (projectId, noteIds) => {
-      const result = setProjectNoteLinksRecord(
-        projectsState.projects,
-        projectId,
-        noteIds,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, noteIds) =>
+      runMutation(
+        () => projectsRepo.setNoteLinks(projectId, noteIds),
+        'Failed to update Knowledge Vault connections.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const unlinkNote = useCallback(
-    (projectId, noteId) => {
-      const result = unlinkProjectNoteRecord(
-        projectsState.projects,
-        projectId,
-        noteId,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, noteId) =>
+      runMutation(
+        () => projectsRepo.unlinkNote(projectId, noteId),
+        'Failed to unlink Knowledge Vault entry.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const setLearningPathLinks = useCallback(
-    (projectId, learningPathIds) => {
-      const result = setProjectLearningPathLinksRecord(
-        projectsState.projects,
-        projectId,
-        learningPathIds,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, learningPathIds) =>
+      runMutation(
+        () => projectsRepo.setLearningPathLinks(projectId, learningPathIds),
+        'Failed to update Learning Hub connections.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const unlinkLearningPath = useCallback(
-    (projectId, learningPathId) => {
-      const result = unlinkProjectLearningPathRecord(
-        projectsState.projects,
-        projectId,
-        learningPathId,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, learningPathId) =>
+      runMutation(
+        () => projectsRepo.unlinkLearningPath(projectId, learningPathId),
+        'Failed to unlink learning path.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const updateDocumentation = useCallback(
-    (projectId, documentation) => {
-      const result = updateProjectDocumentationRecord(
-        projectsState.projects,
-        projectId,
-        documentation,
-      )
-      const ok = applyResult(result)
-      return { ok, project: result.project, error: result.error }
-    },
-    [projectsState.projects, applyResult],
+    (projectId, documentation) =>
+      runMutation(
+        () => projectsRepo.updateDocumentation(projectId, documentation),
+        'Failed to save documentation.',
+      ),
+    [projectsRepo, runMutation],
   )
 
   const dismissNotice = useCallback(() => {
-    setStorageError(null)
+    setError(null)
     setProjectsState((prev) => ({ ...prev, notice: null }))
   }, [])
 
   return {
     projects: projectsState.projects,
-    storageNotice: storageError ?? projectsState.notice,
+    isLoading,
+    error,
+    storageNotice: error ?? projectsState.notice,
+    reload: loadProjects,
     createProject,
     updateProject,
     changeProjectStatus,

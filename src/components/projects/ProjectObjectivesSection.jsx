@@ -17,24 +17,32 @@ function ProjectObjectivesSection({
   const [editingId, setEditingId] = useState(null)
   const [editingTitle, setEditingTitle] = useState('')
   const [editError, setEditError] = useState(null)
+  const [isAdding, setIsAdding] = useState(false)
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
 
   const progress = calculateObjectiveProgress(objectives)
 
-  function handleAdd(event) {
+  async function handleAdd(event) {
     event.preventDefault()
+    if (isAdding) return
     const validation = validateObjectiveTitle(newTitle)
     if (!validation.valid) {
       setAddError(validation.error)
       return
     }
 
-    const result = onAdd(newTitle)
-    if (result && !result.ok) {
-      setAddError(result.error ?? 'Could not add objective.')
-      return
+    setIsAdding(true)
+    try {
+      const result = await onAdd(newTitle)
+      if (result && !result.ok) {
+        setAddError(result.error ?? 'Could not add objective.')
+        return
+      }
+      setNewTitle('')
+      setAddError(null)
+    } finally {
+      setIsAdding(false)
     }
-    setNewTitle('')
-    setAddError(null)
   }
 
   function startEditing(objective) {
@@ -49,19 +57,25 @@ function ProjectObjectivesSection({
     setEditError(null)
   }
 
-  function saveEditing(objectiveId) {
+  async function saveEditing(objectiveId) {
+    if (isSavingEdit) return
     const validation = validateObjectiveTitle(editingTitle)
     if (!validation.valid) {
       setEditError(validation.error)
       return
     }
 
-    const result = onUpdate(objectiveId, { title: editingTitle })
-    if (result && !result.ok) {
-      setEditError(result.error ?? 'Could not update objective.')
-      return
+    setIsSavingEdit(true)
+    try {
+      const result = await onUpdate(objectiveId, { title: editingTitle })
+      if (result && !result.ok) {
+        setEditError(result.error ?? 'Could not update objective.')
+        return
+      }
+      cancelEditing()
+    } finally {
+      setIsSavingEdit(false)
     }
-    cancelEditing()
   }
 
   return (
@@ -127,10 +141,11 @@ function ProjectObjectivesSection({
           />
           <button
             type="submit"
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover"
+            disabled={isAdding}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={15} strokeWidth={2} aria-hidden="true" />
-            Add
+            {isAdding ? 'Adding...' : 'Add'}
           </button>
         </div>
         {addError && <p className="text-[12px] text-danger">{addError}</p>}
@@ -176,7 +191,8 @@ function ProjectObjectivesSection({
                       <button
                         type="button"
                         onClick={() => saveEditing(objective.id)}
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-accent text-white hover:bg-accent/90"
+                        disabled={isSavingEdit}
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-accent text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Save objective"
                       >
                         <Check size={14} strokeWidth={2.25} />
