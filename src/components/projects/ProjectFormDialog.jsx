@@ -30,6 +30,7 @@ function ProjectFormDialog({
   )
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const formId = 'project-form'
 
@@ -43,8 +44,9 @@ function ProjectFormDialog({
     })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
     setSubmitError(null)
 
     const validation = validateProjectDraft(draft)
@@ -53,13 +55,17 @@ function ProjectFormDialog({
       return
     }
 
-    const result = onSubmit(draft)
-    if (result && !result.ok) {
-      setSubmitError(result.error ?? 'Failed to save project.')
-      return
+    setIsSubmitting(true)
+    try {
+      const result = await onSubmit(draft)
+      if (result && !result.ok) {
+        setSubmitError(result.error ?? 'Failed to save project.')
+        return
+      }
+      onClose()
+    } finally {
+      setIsSubmitting(false)
     }
-
-    onClose()
   }
 
   const inputBaseClass =
@@ -88,9 +94,14 @@ function ProjectFormDialog({
           <button
             type="submit"
             form={formId}
-            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover"
+            disabled={isSubmitting}
+            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isEditing ? 'Save Changes' : 'Create Project'}
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Create Project'}
           </button>
         </>
       }

@@ -14,6 +14,7 @@ function ProjectLearningConnectionsSection({
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [selectedIds, setSelectedIds] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
+  const [isSavingLinks, setIsSavingLinks] = useState(false)
 
   const pathsMap = useMemo(
     () => new Map(learningPaths.map((path) => [path.id, path])),
@@ -57,9 +58,17 @@ function ProjectLearningConnectionsSection({
     )
   }
 
-  function handleSavePicker() {
-    onSaveLinks(selectedIds)
-    setIsPickerOpen(false)
+  async function handleSavePicker() {
+    if (isSavingLinks) return
+    setIsSavingLinks(true)
+    try {
+      const result = await onSaveLinks(selectedIds)
+      if (!result || result.ok) {
+        setIsPickerOpen(false)
+      }
+    } finally {
+      setIsSavingLinks(false)
+    }
   }
 
   return (
@@ -201,9 +210,10 @@ function ProjectLearningConnectionsSection({
             <button
               type="button"
               onClick={handleSavePicker}
-              className="cursor-pointer rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-white hover:bg-primary-hover"
+              disabled={isSavingLinks}
+              className="cursor-pointer rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save Connections
+              {isSavingLinks ? 'Saving...' : 'Save Connections'}
             </button>
           </>
         }

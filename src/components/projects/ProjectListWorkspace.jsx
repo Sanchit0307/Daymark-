@@ -145,14 +145,16 @@ function ProjectListWorkspace({
     return createProject(draft)
   }
 
-  function handleRestoreProject(project) {
-    changeProjectStatus(project.id, 'in-progress')
+  async function handleRestoreProject(project) {
+    await changeProjectStatus(project.id, 'in-progress')
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!deletingProject) return
-    deleteProject(deletingProject.id)
-    setDeletingProject(null)
+    const result = await deleteProject(deletingProject.id)
+    if (!result || result.ok) {
+      setDeletingProject(null)
+    }
   }
 
   return (

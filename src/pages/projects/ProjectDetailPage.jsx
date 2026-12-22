@@ -28,6 +28,7 @@ function ProjectDetailPage() {
   const navigate = useNavigate()
   const {
     projects,
+    isLoading,
     storageNotice,
     updateProject,
     changeProjectStatus,
@@ -52,6 +53,20 @@ function ProjectDetailPage() {
     () => projects.find((item) => item.id === projectId) ?? null,
     [projects, projectId],
   )
+
+  if (isLoading) {
+    return (
+      <PageContainer
+        section="Projects"
+        title="Loading project..."
+        description="Fetching project details and connections."
+      >
+        <div className="rounded-xl border border-border bg-surface px-6 py-8 text-[14px] text-ink-secondary">
+          Loading...
+        </div>
+      </PageContainer>
+    )
+  }
 
   if (!project) {
     return (
@@ -78,16 +93,19 @@ function ProjectDetailPage() {
 
   const isArchived = project.status === 'archived'
 
-  function handleConfirmDelete() {
-    const result = deleteProject(project.id)
+  async function handleConfirmDelete() {
+    const result = await deleteProject(project.id)
     setIsDeleteOpen(false)
-    if (result.ok) {
+    if (result && result.ok) {
       navigate(isArchived ? '/projects/archived' : '/projects')
     }
   }
 
-  function handleArchiveToggle() {
-    changeProjectStatus(project.id, isArchived ? 'in-progress' : 'archived')
+  async function handleArchiveToggle() {
+    await changeProjectStatus(
+      project.id,
+      isArchived ? 'in-progress' : 'archived',
+    )
   }
 
   return (

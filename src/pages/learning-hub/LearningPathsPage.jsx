@@ -91,10 +91,12 @@ function LearningPathsPage() {
     return createLearningPath(draft)
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!deletingPath) return
-    deleteLearningPath(deletingPath.id)
-    setDeletingPath(null)
+    const result = await deleteLearningPath(deletingPath.id)
+    if (!result || result.ok) {
+      setDeletingPath(null)
+    }
   }
 
   return (

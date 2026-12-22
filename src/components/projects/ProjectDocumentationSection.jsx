@@ -10,18 +10,25 @@ function ProjectDocumentationSection({
   const [draft, setDraft] = useState(documentation ?? '')
   const [savedNotice, setSavedNotice] = useState(false)
   const [saveError, setSaveError] = useState(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   const isDirty = draft !== (documentation ?? '')
 
-  function handleSave() {
+  async function handleSave() {
+    if (isSaving || !isDirty) return
     setSaveError(null)
-    const result = onSave(draft)
-    if (result && !result.ok) {
-      setSaveError(result.error ?? 'Could not save documentation.')
-      return
+    setIsSaving(true)
+    try {
+      const result = await onSave(draft)
+      if (result && !result.ok) {
+        setSaveError(result.error ?? 'Could not save documentation.')
+        return
+      }
+      setSavedNotice(true)
+      window.setTimeout(() => setSavedNotice(false), 1800)
+    } finally {
+      setIsSaving(false)
     }
-    setSavedNotice(true)
-    window.setTimeout(() => setSavedNotice(false), 1800)
   }
 
   function handleDiscard() {
@@ -60,10 +67,12 @@ function ProjectDocumentationSection({
           <button
             type="button"
             onClick={handleSave}
-            disabled={!isDirty}
+            disabled={!isDirty || isSaving}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {savedNotice ? (
+            {isSaving ? (
+              'Saving...'
+            ) : savedNotice ? (
               <>
                 <Check size={14} strokeWidth={2.25} aria-hidden="true" />
                 Saved

@@ -21,6 +21,7 @@ function LearningPathFormDialog({
   const [draft, setDraft] = useState(() => createInitialDraft(initialPath))
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const formId = 'learning-path-form'
 
@@ -34,8 +35,9 @@ function LearningPathFormDialog({
     })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
     setSubmitError(null)
 
     const validation = validateLearningPathDraft(draft)
@@ -44,13 +46,17 @@ function LearningPathFormDialog({
       return
     }
 
-    const result = onSubmit(draft)
-    if (result && !result.ok) {
-      setSubmitError(result.error ?? 'Failed to save learning path.')
-      return
+    setIsSubmitting(true)
+    try {
+      const result = await onSubmit(draft)
+      if (result && !result.ok) {
+        setSubmitError(result.error ?? 'Failed to save learning path.')
+        return
+      }
+      onClose()
+    } finally {
+      setIsSubmitting(false)
     }
-
-    onClose()
   }
 
   const inputBaseClass =
@@ -79,9 +85,14 @@ function LearningPathFormDialog({
           <button
             type="submit"
             form={formId}
-            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover"
+            disabled={isSubmitting}
+            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isEditing ? 'Save Changes' : 'Create Path'}
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Create Path'}
           </button>
         </>
       }

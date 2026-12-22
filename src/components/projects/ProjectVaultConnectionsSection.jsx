@@ -21,6 +21,7 @@ function ProjectVaultConnectionsSection({
   const [selectedIds, setSelectedIds] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [expandedEntryId, setExpandedEntryId] = useState(null)
+  const [isSavingLinks, setIsSavingLinks] = useState(false)
 
   const vaultMap = useMemo(
     () => new Map(vaultEntries.map((entry) => [entry.id, entry])),
@@ -64,9 +65,17 @@ function ProjectVaultConnectionsSection({
     )
   }
 
-  function handleSavePicker() {
-    onSaveLinks(selectedIds)
-    setIsPickerOpen(false)
+  async function handleSavePicker() {
+    if (isSavingLinks) return
+    setIsSavingLinks(true)
+    try {
+      const result = await onSaveLinks(selectedIds)
+      if (!result || result.ok) {
+        setIsPickerOpen(false)
+      }
+    } finally {
+      setIsSavingLinks(false)
+    }
   }
 
   return (
@@ -234,9 +243,10 @@ function ProjectVaultConnectionsSection({
             <button
               type="button"
               onClick={handleSavePicker}
-              className="cursor-pointer rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-white hover:bg-primary-hover"
+              disabled={isSavingLinks}
+              className="cursor-pointer rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save Connections
+              {isSavingLinks ? 'Saving...' : 'Save Connections'}
             </button>
           </>
         }

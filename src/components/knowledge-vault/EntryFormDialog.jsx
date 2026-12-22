@@ -53,6 +53,7 @@ function EntryFormDialog({
   )
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const formId = 'knowledge-vault-entry-form'
   const typeLabel = ENTRY_TYPE_MAP[draft.type]?.label ?? 'Entry'
@@ -71,8 +72,9 @@ function EntryFormDialog({
     })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting) return
     setSubmitError(null)
 
     const validation = validateEntryDraft(draft)
@@ -81,13 +83,17 @@ function EntryFormDialog({
       return
     }
 
-    const result = onSubmit(draft)
-    if (result && !result.ok) {
-      setSubmitError(result.error ?? 'Failed to save entry.')
-      return
+    setIsSubmitting(true)
+    try {
+      const result = await onSubmit(draft)
+      if (result && !result.ok) {
+        setSubmitError(result.error ?? 'Failed to save entry.')
+        return
+      }
+      onClose()
+    } finally {
+      setIsSubmitting(false)
     }
-
-    onClose()
   }
 
   const inputBaseClass =
@@ -112,9 +118,14 @@ function EntryFormDialog({
           <button
             type="submit"
             form={formId}
-            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover"
+            disabled={isSubmitting}
+            className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isEditing ? 'Save Changes' : `Save ${typeLabel}`}
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : `Save ${typeLabel}`}
           </button>
         </>
       }

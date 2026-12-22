@@ -185,9 +185,11 @@ function KnowledgeVaultWorkspace({
     setDeletingEntry(entry)
   }
 
-  function handleConfirmDelete(entry) {
-    deleteEntry(entry.id)
-    setDeletingEntry(null)
+  async function handleConfirmDelete(entry) {
+    const result = await deleteEntry(entry.id)
+    if (!result || result.ok) {
+      setDeletingEntry(null)
+    }
   }
 
   const defaultFormType = isAllMode ? 'note' : mode
