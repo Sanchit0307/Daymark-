@@ -3,19 +3,7 @@ import {
   VALID_ENTRY_TYPES,
   VALID_RESOURCE_TYPES,
 } from '../data/knowledgeVaultConstants.js'
-
-export function generateEntryId() {
-  if (
-    typeof globalThis.crypto !== 'undefined' &&
-    typeof globalThis.crypto.randomUUID === 'function'
-  ) {
-    return globalThis.crypto.randomUUID()
-  }
-
-  const timestamp = Date.now().toString(36)
-  const random = Math.random().toString(36).slice(2, 10)
-  return `kv-${timestamp}-${random}`
-}
+import { generateUniqueId } from './storage.js'
 
 export function normaliseTags(input) {
   const rawItems = Array.isArray(input)
@@ -136,7 +124,7 @@ export function buildEntryPayload(draft, existingEntry = null) {
   const type = draft.type
 
   const base = {
-    id: existingEntry ? existingEntry.id : generateEntryId(),
+    id: existingEntry ? existingEntry.id : generateUniqueId('kv'),
     title: draft.title.trim(),
     type,
     content: (draft.content ?? '').trim(),
