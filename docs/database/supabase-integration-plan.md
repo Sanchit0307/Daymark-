@@ -255,9 +255,12 @@ Before going live, explicitly configure and audit privileges across all layers:
 - **Verification under RLS:** Confirm on staging that `authenticated` users can perform *only* their intended `SELECT`/`INSERT`/`UPDATE`/`DELETE` operations on their own workspace rows — and that `anon` callers receive permission-denied errors on every table, view, and RPC.
 
 ### Auth, RLS, and workspace ownership
-- Apply [schema.sql](file:///c:/Users/sanch/Daymark-/docs/database/schema.sql) **first**, then [supabase-rls.sql](file:///c:/Users/sanch/Daymark-/docs/database/supabase-rls.sql) **second** (enforces `owner_id NOT NULL`, attaches `auth.users` FK, enables RLS on all 9 tables, and installs all 36 `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies).
-- Never expose tables to frontend clients before RLS is enabled and verified with two separate test accounts.
-- Reconfirm `auth.users` deletion policy (`ON DELETE CASCADE` vs. `ON DELETE RESTRICT`) documented in `schema-design.md` Section 7: deleting a user under `ON DELETE CASCADE` **permanently wipes all workspaces and records owned by that user**.
+- Execute SQL files strictly in order on a clean staging DB (**staging validations completed on `daymark-staging` — NOT production**):
+  1. [schema.sql](file:///c:/Users/sanch/Daymark-/docs/database/schema.sql) (executed & manually validated on `daymark-staging` for tables, views, progress calculations, triggers, selected CHECK constraints [invalid project status and negative objective position], cross-workspace FK protection, and project/objective + workspace/project cascades; `set_updated_at()` `search_path` warning fixed and Security Advisor reports zero warnings and zero errors)
+  2. [supabase-rls.sql](file:///c:/Users/sanch/Daymark-/docs/database/supabase-rls.sql) (executed & catalog-verified on `daymark-staging` — enforces `owner_id NOT NULL`, attaches `auth.users(id)` FK with **`ON DELETE RESTRICT`**, 9/9 tables RLS enabled, 36/36 policies scoped `TO authenticated` using `(SELECT auth.uid())`)
+  3. [grants.sql](file:///c:/Users/sanch/Daymark-/docs/database/grants.sql) (executed & catalog-verified on `daymark-staging` — grants/revokes verified for all 9 tables and 2 views, and the default privilege correction for `postgres` revoking `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` from `authenticated` on future tables was applied and verified)
+- Never expose tables to frontend clients before runtime two-user authenticated RLS isolation, authenticated view behaviour under RLS, and live HTTP `anon` denial are verified.
+- **`auth.users` deletion policy (decided — `ON DELETE RESTRICT`):** Deleting an authenticated user is blocked while they still own any workspace row, preventing accidental permanent loss of all Daymark data. Account deletion flows must guide the user through exporting a backup and explicitly deleting (or transferring) owned workspaces first.
 
 ### Prerequisites before applying SQL to a live Supabase project
 1. Create a **staging / dev** Supabase project separate from any future production project.
@@ -298,8 +301,8 @@ Before going live, explicitly configure and audit privileges across all layers:
 - Verify loading states (no empty-state or "not found" flash), inline error display keeping user form drafts intact on simulated failure, duplicate-submit prevention, and Settings backup export/import/reset.
 - Verify desktop and mobile layouts in both light and dark themes.
 
-### Live Supabase staging tests (requires real staging project — NOT performed yet)
-- **Schema execution:** Execute `schema.sql` then `supabase-rls.sql` on a clean PostgreSQL 15+ Supabase staging DB; verify all tables, `CHECK` constraints, composite FKs, triggers, indexes, grants, and `security_invoker` views.
+### Live Supabase staging tests (`daymark-staging` only — NOT production; runtime Auth/RLS tests UNTESTED)
+- **Schema, RLS & grants catalog execution (completed on `daymark-staging`):** `schema.sql`, `supabase-rls.sql`, and `grants.sql` (plus the `postgres` default privilege correction and `set_updated_at()` `SET search_path = ''` fix) have been executed and catalog-verified on staging. Security Advisor reports zero warnings and zero errors. Runtime verification checks listed below remain **UNTESTED**.
 - **Authentication:** Sign up (with confirmation flow), login, session restore on refresh, expired session handling, logout (confirm local data untouched), and password recovery email link.
 - **CRUD & derived views:** Full create/read/update/delete across all 9 tables; verify `learning_path_progress` and `project_objective_progress` match app calculations; verify `ON DELETE CASCADE` removes only expected child/link rows.
 - **Two-user security / RLS verification:**
@@ -319,7 +322,7 @@ Each phase is independently testable and shippable — auth, database integratio
 
 | Phase | Objective | Key Features | Expected Files / Components | Dependencies | Acceptance Criteria | Main Risks |
 | --- | --- | --- | --- | --- | --- | --- |
-| **9.5 — Staging DB Validation & Prep** | Validate Phase 9.3 SQL on a real database | Run `schema.sql` & `supabase-rls.sql` on staging Supabase; tighten `anon`/`authenticated` grants; add `.env.example`; unify `generateEntryId()` with `generateUniqueId()` | `docs/database/grants.sql` (optional), `.env.example`, `src/lib/knowledgeVaultUtils.js` | Staging Supabase project & decisions below | Clean SQL execution; checklist constraints/cascades/views verified on PG 15+ | Schema tweaks discovered during live PG execution |
+| **9.5 — Staging DB Validation & Prep (in progress)** | Validate Phase 9.3 SQL on a real database | On `daymark-staging` (not production): `schema.sql`, `supabase-rls.sql` (9/9 RLS, 36/36 policies `TO authenticated`), `grants.sql` (9 tables, 2 views + `postgres` default privilege fix), and `set_updated_at()` `search_path` fix (Security Advisor: 0 warnings/errors) applied & catalog-verified; `.env.example` & unified `generateUniqueId('kv')` added | `docs/database/grants.sql`, `docs/database/supabase-rls.sql`, `docs/database/schema.sql`, `.env.example`, `src/lib/knowledgeVaultUtils.js` | Auth test users / HTTP session testing on `daymark-staging` | Two-user RLS isolation, authenticated view reads under RLS, live HTTP `anon` denial, and `ON DELETE RESTRICT` runtime test (all **UNTESTED**) | Non-idempotent RLS script; Auth/PostgREST runtime checks pending |
 | **9.6 — Supabase Client & Auth Foundation** | Add optional Auth without changing data storage yet | Install `@supabase/supabase-js`; lazy client init (no-op if env absent); `AuthProvider`/`useAuth`; sign-up, login, logout, password recovery, session restore UI in Settings/route | `src/lib/supabaseClient.js`, `src/context/AuthContext.jsx`, `src/context/authContextValue.js`, `src/hooks/useAuth.js`, minimal auth dialog/page | Phase 9.5 | App runs normally in local mode without env vars; full auth lifecycle works on staging; logout leaves localStorage intact | Email confirmation / redirect URL misconfiguration |
 | **9.7 — Supabase Repository Adapter** | Implement cloud persistence behind existing contracts | `createSupabaseRepositories` implementing all 3 contracts (`snake_case` ↔ `camelCase`, `learning_path_progress` & `project_objective_progress` mapping, `workspace_id` scoping); extend `RepositoryProvider` to switch when signed in | `src/repositories/supabase/createSupabaseRepositories.js`, `src/repositories/supabase/mappers.js`, `src/context/RepositoryContext.jsx`, `src/App.jsx` | Phase 9.6 | All existing modules work identically against Supabase staging; two-user RLS isolation passes; local mode unaffected | Query shape mismatches; `position` reorder race conditions |
 | **9.8 — Cloud Backup & Migration Utility** | Safe `localStorage → Supabase` migration & cloud backup | Conflict classifier (`new`, `identical`, `conflicting`, `cross-workspace collision`); transactional import RPC; verification summary UI; adapter-aware cloud JSON export | `src/lib/migrationUtils.js`, `docs/database/migration-rpc.sql`, `src/components/settings/CloudMigrationDialog.jsx`, `src/lib/backupUtils.js` | Phase 9.7 | Empty/full/retry/conflict imports behave per Section 5; failed migration rolls back; localStorage never auto-deleted | Legacy fallback ID collisions; partial failure if not using RPC |
@@ -337,10 +340,10 @@ Keep **Mode-Switched Cloud-First** behind the existing `RepositoryProvider` and 
 
 ### 2. Decisions Required Before Implementation
 1. **Signed-out behaviour:** Stay usable in local mode when signed out (recommended) vs. require login when Supabase env vars are set?
-2. **`auth.users` deletion policy:** Keep `ON DELETE CASCADE` (with mandatory export + double confirmation) or switch to `ON DELETE RESTRICT`?
+2. **`auth.users` deletion policy (decided):** **`ON DELETE RESTRICT`** — deleting a user is blocked until owned workspaces are explicitly exported and deleted/transferred (protects against accidental permanent data loss).
 3. **Cross-workspace fallback ID collision UX:** Automatically offer to remap colliding non-UUID legacy IDs (`kv-...`, `lp-...`) to fresh UUIDs inside the import batch?
 4. **Cloud restore policy (decided):** Default to **merge with conflict review** (preserving existing cloud records unless explicitly resolved). Any future **full workspace replacement** must remain a separate destructive action requiring a pre-restore backup and explicit confirmation.
-5. **Hosting & Auth configuration:** Decide email confirmation requirement, password reset redirect URLs, and whether to create a separate staging Supabase project.
+5. **Production hosting & Auth configuration:** The separate `daymark-staging` Supabase project already exists and has been used for staging SQL validation. Production hosting, email confirmation requirement, and password reset redirect URLs remain future decisions.
 
 ### 3. Implementation Phase Roadmap
 1. **Phase 9.5:** Validate Phase 9.3 SQL + grants on staging PostgreSQL 15+; add `.env.example`; unify `generateEntryId()`.
@@ -349,13 +352,21 @@ Keep **Mode-Switched Cloud-First** behind the existing `RepositoryProvider` and 
 4. **Phase 9.8:** Build transactional migration RPC, conflict review UI, and adapter-aware cloud backup export.
 5. **Phase 9.9:** Add offline notice, focus-refetch, loading skeletons, manual retry UX, and end-to-end hardening.
 
-### 4. Explicitly Unvalidated (No Live Supabase Database Used)
-The following have **not** been executed or verified yet:
-- Running `docs/database/schema.sql` and `docs/database/supabase-rls.sql` on a real PostgreSQL 15+ / Supabase instance.
-- Runtime verification of `CHECK` constraints, composite FK cross-workspace rejection, `set_updated_at()` triggers, and `ON DELETE CASCADE` chains.
-- `security_invoker = true` view behaviour under RLS (`learning_path_progress`, `project_objective_progress`).
-- Schema, table, view, and default `anon` / `authenticated` privileges, grants, and `ALTER DEFAULT PRIVILEGES` behaviour under PostgREST.
-- End-to-end two-user RLS isolation tests (`SELECT`, `INSERT`, `UPDATE` with `WITH CHECK`, `DELETE`) and unauthorized `workspace_id` rejection tests for `SECURITY DEFINER` RPCs.
+### 4. Staging Validations Completed vs. Explicitly Untested
+**Completed on `daymark-staging` (STAGING ONLY — NOT production):**
+- `docs/database/schema.sql` — 9 tables, 2 views, learning/project progress calculations, `updated_at` triggers, selected `CHECK` constraints (invalid project status and negative objective position), cross-workspace FK protection, and project/objective + workspace/project cascade deletion manually validated.
+- `public.set_updated_at()` `search_path` warning fixed (`SET search_path = ''`); Supabase Security Advisor reports **zero warnings and zero errors**.
+- `docs/database/supabase-rls.sql` — executed and catalog-verified (9/9 tables have RLS enabled, 36/36 policies exist and are scoped `TO authenticated`, `owner_id NOT NULL`, `workspaces_owner_fk` uses `ON DELETE RESTRICT`).
+- `docs/database/grants.sql` — executed and catalog-verified for all 9 tables and 2 views; default privilege correction for `postgres` (revoking `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` on future tables from `authenticated`) applied and verified.
+
+**Still UNTESTED (Phase 9.5 is NOT fully complete):**
+- **Two-user authenticated RLS isolation** (`SELECT`, `INSERT`, `UPDATE` with `WITH CHECK`, `DELETE`).
+- **Authenticated view behaviour under RLS** (`security_invoker = true` on `learning_path_progress` and `project_objective_progress`).
+- **Live HTTP `anon` denial** via PostgREST across all tables and views.
+- **Auth-user deletion restriction (`ON DELETE RESTRICT`) runtime test** on `auth.users`.
+- Remaining link-table delete cascades for `knowledge_entries`, `learning_paths`, and `learning_topics`.
+- Remaining Knowledge Vault `CHECK` constraints (conditional checks, URL validation, and type-specific field exclusivity).
+- Unauthorized `workspace_id` rejection tests for future `SECURITY DEFINER` RPCs.
 - Supabase Auth flows (sign up, email verification, token refresh/expiration, password recovery, sign out).
 - Transactional backup import RPC, conflict detection, cross-workspace ID collision checking, and complete post-remap reference validation.
 - Network latency, offline recovery, and multi-tab focus-refetch UX.

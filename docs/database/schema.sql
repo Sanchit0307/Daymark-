@@ -9,10 +9,12 @@
 --   - owner_id on workspaces is nullable UUID so the schema executes cleanly
 --     without Supabase's auth.users table.
 --
--- Supabase-specific integration (commented out at the bottom of this file):
---   - Uncomment the auth.users FK on workspaces.owner_id when enabling Auth.
---   - Uncomment ALTER TABLE ... ENABLE ROW LEVEL SECURITY and CREATE POLICY
---     blocks after Auth and workspace ownership provisioning are implemented.
+-- Supabase-specific integration (maintained in separate SQL files):
+--   - docs/database/supabase-rls.sql — owner_id NOT NULL + auth.users FK
+--     (ON DELETE RESTRICT), ENABLE ROW LEVEL SECURITY, and all 36 policies.
+--   - docs/database/grants.sql       — explicit table/view GRANTs, PUBLIC/anon
+--     REVOKEs, and ALTER DEFAULT PRIVILEGES.
+--   Execution order: schema.sql -> supabase-rls.sql -> grants.sql.
 -- =============================================================================
 
 BEGIN;
@@ -23,6 +25,7 @@ BEGIN;
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = ''
 AS $$
 BEGIN
   NEW.updated_at = now();
